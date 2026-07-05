@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f9f9f7;
-  --surface: #fcfcfb;
-  --foreground: #0b0b0b;
+  color-scheme: light dark;
+  --background: #f9f8f4;
+  --surface: #fdfcf9;
+  --foreground: #1c1b18;
   --ink-secondary: #52514e;
-  --ink-muted: #898781;
-  --hairline: #e1e0d9;
-  --gridline: #e1e0d9;
+  --ink-muted: #8b897f;
+  --hairline: #e4e1d6;
+  --gridline: #e4e1d6;
   --baseline: #c3c2b7;
   --accent: #2a78d6;
+  --gold: #a8842c;
   --series-1: #2a78d6;
   --seq-250: #86b6ef;
   --seq-350: #5598e7;
@@ -26,27 +28,30 @@
   --color-ink-muted: var(--ink-muted);
   --color-hairline: var(--hairline);
   --color-accent: var(--accent);
+  --color-gold: var(--gold);
   --font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans",
     "Noto Sans JP", sans-serif;
+  --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP",
+    "Noto Serif CJK JP", Georgia, serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0d0d0d;
-    --surface: #1a1a19;
-    --foreground: #ffffff;
+    --background: #121110;
+    --surface: #1c1b19;
+    --foreground: #f2f0ea;
     --ink-secondary: #c3c2b7;
-    --ink-muted: #898781;
-    --hairline: #2c2c2a;
-    --gridline: #2c2c2a;
+    --ink-muted: #8b897f;
+    --hairline: #2e2d29;
+    --gridline: #2e2d29;
     --baseline: #383835;
     --accent: #3987e5;
+    --gold: #d4b06a;
     --series-1: #3987e5;
     --seq-250: #184f95;
     --seq-350: #256abf;
     --seq-450: #3987e5;
     --seq-550: #6da7ec;
-    --good: #0ca30c;
   }
 }
 
@@ -57,55 +62,81 @@ body {
     "Noto Sans JP", sans-serif;
 }
 
-/* ---- ガチャ演出 ---- */
+/* ---- コレクション棚(額装・棚板) ---- */
+/* light-dark()はグラデーションに使えないため、クラス+メディアクエリで切り替える */
 
-@keyframes capsule-shake {
-  0%, 100% { transform: rotate(0deg); }
-  20% { transform: rotate(-8deg) translateX(-4px); }
-  40% { transform: rotate(8deg) translateX(4px); }
-  60% { transform: rotate(-6deg); }
-  80% { transform: rotate(6deg); }
+.frame-wood {
+  background: linear-gradient(135deg, #8a7355, #6b573d);
+  box-shadow: 0 10px 18px -10px rgba(25, 18, 8, 0.5);
 }
-
-@keyframes capsule-drop {
-  0% { transform: translateY(-120px) scale(0.6); opacity: 0; }
-  60% { transform: translateY(12px) scale(1.05); opacity: 1; }
-  80% { transform: translateY(-6px) scale(0.98); }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
+.frame-wood--unowned {
+  background: linear-gradient(135deg, #6d6a63, #55524b);
+  box-shadow: 0 10px 18px -10px rgba(25, 18, 8, 0.5);
 }
-
-@keyframes capsule-burst {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.25); }
-  100% { transform: scale(0); opacity: 0; }
+.frame-mat { background-color: #f6f2e8; }
+.frame-mat--unowned { background-color: #3d3b36; }
+.shelf-board {
+  background: linear-gradient(#b9a58a, #97826a);
+  box-shadow: 0 6px 10px -4px rgba(20, 15, 5, 0.35);
 }
 
-@keyframes card-reveal {
-  0% { transform: rotateY(90deg) scale(0.8); opacity: 0; }
-  100% { transform: rotateY(0deg) scale(1); opacity: 1; }
+@media (prefers-color-scheme: dark) {
+  .frame-wood { background: linear-gradient(135deg, #55483a, #3a3128); }
+  .frame-wood--unowned { background: linear-gradient(135deg, #33322e, #26251f); }
+  .frame-mat { background-color: #262420; }
+  .frame-mat--unowned { background-color: #1c1b18; }
+  .shelf-board { background: linear-gradient(#4a4034, #332b22); }
 }
 
-@keyframes ssr-glow {
-  0%, 100% { box-shadow: 0 0 12px 2px rgba(237, 161, 0, 0.55); }
-  50% { box-shadow: 0 0 28px 8px rgba(237, 161, 0, 0.85); }
+/* ---- 開封の儀式(ガチャ演出) ---- */
+
+@keyframes package-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
 }
 
-@keyframes sparkle {
-  0% { transform: scale(0) rotate(0deg); opacity: 1; }
-  100% { transform: scale(1.6) rotate(180deg); opacity: 0; }
+@keyframes ribbon-untie-h {
+  0% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(120%); opacity: 0; }
 }
 
-.animate-capsule-shake { animation: capsule-shake 0.5s ease-in-out 3; }
-.animate-capsule-drop { animation: capsule-drop 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
-.animate-capsule-burst { animation: capsule-burst 0.45s ease-in forwards; }
-.animate-card-reveal {
-  animation: card-reveal 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+@keyframes ribbon-untie-v {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-120%); opacity: 0; }
 }
-.animate-ssr-glow { animation: ssr-glow 1.6s ease-in-out infinite; }
-/* 出現アニメーションとグローを両立させる(単一のanimationプロパティに合成) */
-.animate-card-reveal.animate-ssr-glow {
-  animation:
-    card-reveal 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both,
-    ssr-glow 1.6s ease-in-out infinite;
+
+@keyframes knot-away {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: scale(0.4) rotate(40deg) translateY(-40px); opacity: 0; }
 }
-.animate-sparkle { animation: sparkle 0.8s ease-out forwards; }
+
+@keyframes paper-open {
+  0% { transform: scale(1); opacity: 1; }
+  55% { transform: scale(1.04); opacity: 0.9; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+@keyframes inner-light {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes item-rise {
+  0% { transform: translateY(14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes secret-shimmer {
+  0%, 100% { box-shadow: 0 0 0 1px var(--gold), 0 0 14px 0 rgba(190, 150, 60, 0.35); }
+  50% { box-shadow: 0 0 0 1px var(--gold), 0 0 26px 4px rgba(190, 150, 60, 0.6); }
+}
+
+.animate-package-float { animation: package-float 2.6s ease-in-out infinite; }
+.animate-ribbon-h { animation: ribbon-untie-h 0.9s cubic-bezier(0.5, 0, 0.75, 0.4) forwards; }
+.animate-ribbon-v { animation: ribbon-untie-v 0.9s cubic-bezier(0.5, 0, 0.75, 0.4) forwards; }
+.animate-knot-away { animation: knot-away 0.7s ease-in forwards; }
+.animate-paper-open { animation: paper-open 1s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+.animate-inner-light { animation: inner-light 1.1s ease-out forwards; }
+.animate-item-rise { animation: item-rise 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.animate-secret-shimmer { animation: secret-shimmer 2s ease-in-out infinite; }

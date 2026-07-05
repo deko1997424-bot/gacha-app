@@ -43,7 +43,7 @@ export default function AdminDashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 日別売上 */}
-        <section className="rounded-xl border border-hairline bg-surface p-5 lg:col-span-2">
+        <section className="border border-hairline bg-surface p-5 lg:col-span-2">
           <h2 className="text-sm font-bold">日別売上(直近14日)</h2>
           <div className="mt-4">
             <RevenueLineChart points={daily} />
@@ -51,7 +51,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* イラストレーター別売上 */}
-        <section className="rounded-xl border border-hairline bg-surface p-5">
+        <section className="border border-hairline bg-surface p-5">
           <h2 className="text-sm font-bold">イラストレーター別売上(直近14日)</h2>
           <div className="mt-4">
             <RevenueBarChart
@@ -65,7 +65,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* クリック経路ファネル */}
-        <section className="rounded-xl border border-hairline bg-surface p-5">
+        <section className="border border-hairline bg-surface p-5">
           <h2 className="text-sm font-bold">クリック経路(直近14日)</h2>
           <div className="mt-4">
             <FunnelChart stages={funnel} />
@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* 詳細テーブル */}
-      <section className="rounded-xl border border-hairline bg-surface p-5">
+      <section className="border border-hairline bg-surface p-5">
         <h2 className="text-sm font-bold">イラストレーター別の詳細</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">

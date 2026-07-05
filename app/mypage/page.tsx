@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Artwork from "@/components/art/Artwork";
+import RarityChip from "@/components/RarityChip";
 import { DEMO_USER_ID, illustrators, items, users } from "@/lib/seed";
 import { getShipments } from "@/lib/store";
 
@@ -16,65 +18,77 @@ export default function MyPage() {
   const myShipments = getShipments().filter((s) => s.userId === DEMO_USER_ID);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold">マイページ</h1>
+    <div className="mx-auto max-w-3xl px-5 py-12">
+      <p className="text-[10px] tracking-[0.35em] text-ink-muted">MY PAGE</p>
+      <h1 className="mt-2 font-serif text-2xl tracking-[0.15em]">マイページ</h1>
 
-      <section className="mt-6 rounded-xl border border-hairline bg-surface p-5">
-        <h2 className="text-sm font-bold text-ink-muted">お届け先</h2>
-        <p className="mt-2 font-semibold">{me.name}</p>
-        <p className="text-sm text-ink-secondary">
+      <section className="mt-8 border border-hairline bg-surface p-6">
+        <h2 className="text-[11px] tracking-[0.25em] text-ink-muted">お届け先</h2>
+        <p className="mt-3 font-serif tracking-wider">{me.name}</p>
+        <p className="mt-1 text-sm text-ink-secondary">
           〒{me.postalCode} {me.address}
         </p>
       </section>
 
-      <section className="mt-8">
-        <h2 className="text-lg font-bold">発送状況</h2>
+      <section className="mt-12">
+        <div className="flex items-baseline justify-between border-b border-hairline pb-3">
+          <h2 className="font-serif text-lg tracking-[0.2em]">お届けの記録</h2>
+          <span className="text-xs text-ink-muted">{myShipments.length}件</span>
+        </div>
+
         {myShipments.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-hairline bg-surface p-6 text-center text-sm text-ink-secondary">
-            まだガチャを回していません。
-            <Link href="/" className="ml-1 text-accent underline">
-              イラストレーターを選んでガチャを回す →
+          <p className="mt-8 text-center text-sm leading-7 text-ink-secondary">
+            まだ包みをひらいていません。
+            <br />
+            <Link href="/" className="underline underline-offset-4 hover:text-foreground">
+              作家一覧からガチャをひらく →
             </Link>
           </p>
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-6 space-y-4">
             {myShipments.map((shp) => {
               const ill = illustrators.find((i) => i.id === shp.illustratorId);
               return (
-                <li
-                  key={shp.id}
-                  className="rounded-xl border border-hairline bg-surface p-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold">
-                      {ill?.avatarEmoji} {ill?.name}({shp.itemIds.length}点)
+                <li key={shp.id} className="border border-hairline bg-surface p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-serif text-sm tracking-wider">
+                      {ill?.name}({shp.itemIds.length}点)
                     </span>
                     {shp.status === "pending" ? (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                      <span className="border border-hairline px-2.5 py-0.5 text-[11px] tracking-wider text-ink-secondary">
                         発送準備中
                       </span>
                     ) : (
-                      <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold text-green-800 dark:bg-green-900 dark:text-green-200">
+                      <span
+                        className="border px-2.5 py-0.5 text-[11px] tracking-wider"
+                        style={{ borderColor: "var(--good)", color: "var(--good)" }}
+                      >
                         発送済み
                       </span>
                     )}
                   </div>
                   <p className="mt-1 text-xs text-ink-muted">
-                    ガチャ実行: {dateFmt.format(new Date(shp.createdAt))}
+                    ガチャ実行 {dateFmt.format(new Date(shp.createdAt))}
                     {shp.shippedAt &&
-                      ` / 発送: ${dateFmt.format(new Date(shp.shippedAt))}`}
+                      ` ・ 発送 ${dateFmt.format(new Date(shp.shippedAt))}`}
                   </p>
-                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                  <ul className="mt-3 flex flex-wrap gap-2">
                     {shp.itemIds.map((itemId, i) => {
                       const item = items.find((it) => it.id === itemId);
-                      if (!item) return null;
+                      if (!item || !ill) return null;
                       return (
                         <li
                           key={`${itemId}-${i}`}
-                          className="rounded-md border border-hairline px-2 py-1 text-xs"
+                          className="flex items-center gap-2 border border-hairline px-2 py-1.5 text-xs"
                         >
-                          {item.emoji} {item.name}
-                          <span className="ml-1 text-ink-muted">[{item.rarity}]</span>
+                          <Artwork
+                            seed={item.id}
+                            palette={ill.palette}
+                            motif={ill.motif}
+                            className="h-6 w-6 shrink-0"
+                          />
+                          <span>{item.name}</span>
+                          <RarityChip rarity={item.rarity} />
                         </li>
                       );
                     })}

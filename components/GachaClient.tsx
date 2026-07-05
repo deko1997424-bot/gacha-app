@@ -2,12 +2,21 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { RARITY_COLOR, RARITY_LABEL, RARITY_RATE } from "@/lib/rarity";
-import type { GachaKind, Illustrator, Item, Rarity } from "@/lib/types";
+import GoodsMockup from "@/components/art/GoodsMockup";
+import RarityChip from "@/components/RarityChip";
+import { RARITY_RATE } from "@/lib/rarity";
+import type { GachaKind, Illustrator, Item } from "@/lib/types";
 
-type Phase = "idle" | "shaking" | "capsule" | "burst" | "reveal";
+type Phase = "idle" | "untie" | "open" | "reveal";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const PHASE_TEXT: Record<Phase, string> = {
+  idle: "包みをひとつ、お選びください",
+  untie: "リボンをほどいています……",
+  open: "包み紙をひらいています……",
+  reveal: "本日の出会いはこちらでした",
+};
 
 export default function GachaClient({
   illustrator,
@@ -24,6 +33,7 @@ export default function GachaClient({
   const [results, setResults] = useState<Item[]>([]);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
+  const { palette, motif } = illustrator;
 
   async function pull(kind: GachaKind) {
     if (busy.current) return;
@@ -31,19 +41,17 @@ export default function GachaClient({
     setError(null);
     setResults([]);
     try {
-      setPhase("shaking");
       const res = fetch("/api/gacha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ illustratorId: illustrator.id, kind }),
       });
-      await sleep(1500); // ハンドルを回す演出
-      setPhase("capsule");
-      await sleep(900); // カプセルが落ちる
+      setPhase("untie");
+      await sleep(1100);
+      setPhase("open");
+      await sleep(1000);
       const data = await (await res).json();
       if (data.error) throw new Error(data.error);
-      setPhase("burst");
-      await sleep(500); // カプセルが開く
       setResults(data.results as Item[]);
       setPhase("reveal");
     } catch {
@@ -54,170 +62,194 @@ export default function GachaClient({
     }
   }
 
-  const hasSSR = results.some((it) => it.rarity === "SSR");
+  const hasSecret = results.some((it) => it.rarity === "SSR");
+  const idleOrDone = phase === "idle" || phase === "reveal";
 
   return (
     <div>
-      {/* ガチャマシン */}
-      <div className="mx-auto flex max-w-md flex-col items-center rounded-2xl border border-hairline bg-surface p-8">
-        <div
-          className={`relative flex h-44 w-44 items-center justify-center rounded-full border-8 text-7xl ${
-            phase === "shaking" ? "animate-capsule-shake" : ""
-          }`}
-          style={{
-            borderColor: illustrator.themeColor,
-            backgroundColor: `${illustrator.themeColor}18`,
-          }}
-          aria-hidden
-        >
-          {illustrator.avatarEmoji}
-          {(phase === "capsule" || phase === "burst") && (
-            <span
-              className={`absolute -bottom-6 text-6xl ${
-                phase === "capsule" ? "animate-capsule-drop" : "animate-capsule-burst"
-              }`}
-            >
-              🔮
-            </span>
-          )}
-        </div>
-
-        <p className="mt-8 h-5 text-sm text-ink-muted" role="status">
-          {phase === "shaking" && "ハンドルを回しています…"}
-          {phase === "capsule" && "カプセルが出てきた!"}
-          {phase === "burst" && "オープン!"}
-          {phase === "idle" && "ボタンを押してガチャを回そう"}
-          {phase === "reveal" && (hasSSR ? "✨ シークレット排出!おめでとう!" : "結果はこちら!")}
+      {/* 開封の儀式 */}
+      <div className="mx-auto max-w-xl border border-hairline bg-surface px-6 py-12">
+        <p className="text-center font-serif text-sm tracking-[0.2em] text-ink-secondary" role="status">
+          {phase === "reveal" && hasSecret
+            ? "——シークレットが、あなたのもとへ。"
+            : PHASE_TEXT[phase]}
         </p>
 
-        <div className="mt-4 flex w-full gap-3">
+        {/* 包み */}
+        {phase !== "reveal" && (
+          <div className="mt-10 flex justify-center">
+            <div
+              className={`relative h-48 w-48 ${phase === "idle" ? "animate-package-float" : ""} ${
+                phase === "open" ? "animate-paper-open" : ""
+              }`}
+            >
+              {/* 包み紙 */}
+              <div
+                className="absolute inset-0 border"
+                style={{
+                  backgroundColor: "#f7f2e9",
+                  borderColor: "#e3ddce",
+                  boxShadow: "0 14px 30px -18px rgba(30,25,15,0.45)",
+                }}
+              />
+              {/* 包み紙の折り目 */}
+              <div
+                className="absolute inset-x-0 top-0 h-1/2 origin-top border-b"
+                style={{ borderColor: "#e9e3d4", background: "linear-gradient(#faf6ee, #f4eee1)" }}
+              />
+              {/* リボン */}
+              <div
+                className={`absolute left-0 right-0 top-1/2 h-6 -translate-y-1/2 ${
+                  phase !== "idle" ? "animate-ribbon-h" : ""
+                }`}
+                style={{ backgroundColor: palette.primary, opacity: 0.9 }}
+              />
+              <div
+                className={`absolute bottom-0 top-0 left-1/2 w-6 -translate-x-1/2 ${
+                  phase !== "idle" ? "animate-ribbon-v" : ""
+                }`}
+                style={{ backgroundColor: palette.primary, opacity: 0.9 }}
+              />
+              {/* 結び目 */}
+              <div
+                className={`absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full ${
+                  phase !== "idle" ? "animate-knot-away" : ""
+                }`}
+                style={{ backgroundColor: palette.deep }}
+              >
+                <div className="h-4 w-4 rounded-full border-2 border-white/60" />
+              </div>
+              {/* 開封時の光 */}
+              {phase === "open" && (
+                <div
+                  className="absolute inset-0 animate-inner-light rounded-full"
+                  style={{
+                    background: `radial-gradient(circle, ${palette.soft} 0%, transparent 65%)`,
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 結果 */}
+        {phase === "reveal" && (
+          <div className="mt-8">
+            <div
+              className={`grid gap-5 ${
+                results.length === 1
+                  ? "mx-auto max-w-[180px] grid-cols-1"
+                  : "grid-cols-2 sm:grid-cols-5"
+              }`}
+            >
+              {results.map((item, i) => (
+                <figure
+                  key={`${item.id}-${i}`}
+                  className="animate-item-rise text-center"
+                  style={{ animationDelay: `${i * 0.18}s` }}
+                >
+                  <div
+                    className={
+                      item.rarity === "SSR"
+                        ? "animate-secret-shimmer bg-surface"
+                        : ""
+                    }
+                  >
+                    <GoodsMockup item={item} palette={palette} motif={motif} className="w-full" />
+                  </div>
+                  <figcaption className="mt-2">
+                    <span className="block text-[11px] font-medium leading-tight">
+                      {item.name}
+                    </span>
+                    <span className="mt-1 block text-[10px] text-ink-muted">
+                      {item.category}
+                    </span>
+                    <span className="mt-1 inline-block">
+                      <RarityChip rarity={item.rarity} />
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+            <p className="mt-8 text-center text-xs leading-6 text-ink-muted">
+              当選グッズは後日発送いたします。発送状況は
+              <Link href="/mypage" className="mx-1 underline underline-offset-4 hover:text-foreground">
+                マイページ
+              </Link>
+              から、コンプリート状況は
+              <Link
+                href={`/collection/${illustrator.id}`}
+                className="mx-1 underline underline-offset-4 hover:text-foreground"
+              >
+                コレクション棚
+              </Link>
+              からご確認いただけます。
+            </p>
+          </div>
+        )}
+
+        {/* ボタン */}
+        <div className="mx-auto mt-10 flex max-w-sm gap-3">
           <button
             onClick={() => pull("single")}
-            disabled={phase !== "idle" && phase !== "reveal"}
-            className="flex-1 rounded-xl border-2 py-3 font-bold transition-transform hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
-            style={{ borderColor: illustrator.themeColor, color: illustrator.themeColor }}
+            disabled={!idleOrDone}
+            className="flex-1 border py-3 text-sm tracking-[0.15em] transition-opacity hover:opacity-75 disabled:opacity-30"
+            style={{ borderColor: palette.deep, color: palette.deep }}
           >
             単発 ¥{priceSingle.toLocaleString()}
           </button>
           <button
             onClick={() => pull("multi10")}
-            disabled={phase !== "idle" && phase !== "reveal"}
-            className="flex-1 rounded-xl py-3 font-bold text-white transition-transform hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
-            style={{ backgroundColor: illustrator.themeColor }}
+            disabled={!idleOrDone}
+            className="flex-1 py-3 text-sm tracking-[0.15em] text-white transition-opacity hover:opacity-85 disabled:opacity-30"
+            style={{ backgroundColor: palette.deep }}
           >
             10連 ¥{priceMulti10.toLocaleString()}
           </button>
         </div>
-        <p className="mt-2 text-xs text-ink-muted">10連はSR以上1枚確定</p>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      </div>
-
-      {/* 結果 */}
-      {phase === "reveal" && (
-        <section className="mt-10">
-          <h2 className="text-center text-xl font-bold">ガチャ結果</h2>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
-            {results.map((item, i) => (
-              <ResultCard key={`${item.id}-${i}`} item={item} index={i} />
-            ))}
-          </div>
-          <p className="mt-6 text-center text-sm text-ink-secondary">
-            当選グッズは後日発送されます。発送状況は
-            <Link href="/mypage" className="mx-1 text-accent underline">
-              マイページ
-            </Link>
-            で確認できます。
-          </p>
-          <p className="mt-2 text-center text-sm">
-            <Link
-              href={`/collection/${illustrator.id}`}
-              className="text-accent underline"
-            >
-              コレクションのコンプ状況を見る →
-            </Link>
-          </p>
-        </section>
-      )}
-
-      {/* ラインナップ・提供割合 */}
-      <section className="mt-12">
-        <h2 className="text-lg font-bold">ラインナップ(全{lineup.length}種)</h2>
-        <div className="mt-4 overflow-x-auto rounded-xl border border-hairline bg-surface">
-          <table className="w-full min-w-[480px] text-sm">
-            <thead>
-              <tr className="border-b border-hairline text-left text-xs text-ink-muted">
-                <th className="px-4 py-2 font-medium">グッズ</th>
-                <th className="px-4 py-2 font-medium">種類</th>
-                <th className="px-4 py-2 font-medium">レアリティ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...lineup]
-                .sort((a, b) => rarityOrder(b.rarity) - rarityOrder(a.rarity))
-                .map((item) => (
-                  <tr key={item.id} className="border-b border-hairline last:border-0">
-                    <td className="px-4 py-2">
-                      {item.rarity === "SSR" ? (
-                        <span className="text-ink-muted">??????(シークレット)</span>
-                      ) : (
-                        <>
-                          <span className="mr-2">{item.emoji}</span>
-                          {item.name}
-                        </>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-ink-secondary">{item.category}</td>
-                    <td className="px-4 py-2">
-                      <RarityBadge rarity={item.rarity} />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs text-ink-muted">
-          提供割合: N {RARITY_RATE.N} / R {RARITY_RATE.R} / SR {RARITY_RATE.SR} / SSR{" "}
-          {RARITY_RATE.SSR}
+        <p className="mt-3 text-center text-[11px] tracking-wider text-ink-muted">
+          10連はSR以上1点確定 ・ 提供割合 N {RARITY_RATE.N} / R {RARITY_RATE.R} / SR{" "}
+          {RARITY_RATE.SR} / SECRET {RARITY_RATE.SSR}
         </p>
-      </section>
-    </div>
-  );
-}
-
-function rarityOrder(r: Rarity): number {
-  return { N: 0, R: 1, SR: 2, SSR: 3 }[r];
-}
-
-export function RarityBadge({ rarity }: { rarity: Rarity }) {
-  return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold text-white"
-      style={{ backgroundColor: RARITY_COLOR[rarity] }}
-      title={RARITY_LABEL[rarity]}
-    >
-      {rarity}
-    </span>
-  );
-}
-
-function ResultCard({ item, index }: { item: Item; index: number }) {
-  const isSSR = item.rarity === "SSR";
-  return (
-    <div
-      className={`animate-card-reveal rounded-xl border-2 bg-surface p-3 text-center ${
-        isSSR ? "animate-ssr-glow" : ""
-      }`}
-      style={{
-        borderColor: RARITY_COLOR[item.rarity],
-        animationDelay: `${index * 0.15}s`,
-      }}
-    >
-      <div className="text-4xl">{item.emoji}</div>
-      <div className="mt-2 text-xs font-semibold leading-tight">{item.name}</div>
-      <div className="mt-1 text-[11px] text-ink-muted">{item.category}</div>
-      <div className="mt-2">
-        <RarityBadge rarity={item.rarity} />
+        {error && <p className="mt-3 text-center text-sm text-red-600">{error}</p>}
       </div>
+
+      {/* ラインナップ: 横スクロールの棚 */}
+      <section className="mt-16">
+        <div className="flex items-baseline justify-between border-b border-hairline pb-3">
+          <h2 className="font-serif text-lg tracking-[0.2em]">ラインナップ</h2>
+          <span className="text-xs text-ink-muted">全{lineup.length}種</span>
+        </div>
+        <div className="-mx-5 mt-6 overflow-x-auto px-5 pb-4">
+          <div className="flex w-max gap-6">
+            {lineup.map((item) => {
+              const secret = item.rarity === "SSR";
+              return (
+                <figure key={item.id} className="w-32 shrink-0 text-center">
+                  <GoodsMockup
+                    item={item}
+                    palette={palette}
+                    motif={motif}
+                    silhouette={secret}
+                    className="w-full"
+                  />
+                  <figcaption className="mt-2">
+                    <span className="block truncate text-[11px] font-medium">
+                      {secret ? "??????" : item.name}
+                    </span>
+                    <span className="mt-0.5 block text-[10px] text-ink-muted">
+                      {item.category}
+                    </span>
+                    <span className="mt-1 inline-block">
+                      <RarityChip rarity={item.rarity} />
+                    </span>
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -15,7 +15,7 @@ export function StatTile({
   note?: string;
 }) {
   return (
-    <div className="rounded-xl border border-hairline bg-surface p-4">
+    <div className="border border-hairline bg-surface p-4">
       <div className="text-xs text-ink-muted">{label}</div>
       <div className="mt-1 text-2xl font-semibold">{value}</div>
       {note && <div className="mt-1 text-xs text-ink-muted">{note}</div>}

@@ -28,6 +28,15 @@ npm run dev
 # http://localhost:3000
 ```
 
+## デザイン方針
+
+- イラストレーターの作品と世界観が主役の「上質な画集・雑貨ブランドEC」路線
+- 作家ごとにページ全体の配色・キービジュアルが切り替わる
+- 見出しは明朝体、本文はゴシック。絵文字は使わず、SVG生成のプレースホルダーアート
+  (`components/art/Artwork.tsx`)とグッズ形状モックアップ(`components/art/GoodsMockup.tsx`)で表現
+- ガチャ演出は「包みのリボンをほどいて開ける」開封の儀式モーション
+- 本番では `Artwork` を実際のイラスト画像に差し替える想定
+
 ## 技術構成
 
 - Next.js (App Router) + TypeScript + Tailwind CSS

@@ -8,14 +8,32 @@ export type ItemCategory =
   | "缶バッジ"
   | "ポストカード";
 
+/** プレースホルダーアートの作風(SVG生成のモチーフ) */
+export type Motif = "petal" | "shard" | "blob" | "wave";
+
+export interface IllustratorPalette {
+  /** 主調色(ボタン・アクセント) */
+  primary: string;
+  /** 濃色(見出し・塗りボタン) */
+  deep: string;
+  /** 淡色(背景・ハイライト) */
+  soft: string;
+  /** ページ背景ウォッシュ(ライト) */
+  washLight: string;
+  /** ページ背景ウォッシュ(ダーク) */
+  washDark: string;
+}
+
 export interface Illustrator {
   id: string;
   name: string;
   nameEn: string;
   bio: string;
-  /** テーマカラー(カード装飾用) */
-  themeColor: string;
-  avatarEmoji: string;
+  motif: Motif;
+  palette: IllustratorPalette;
+  sns: { label: string; url: string }[];
+  /** 代表作のタイトル(プロフィールのギャラリーに表示) */
+  works: string[];
 }
 
 export interface Item {
@@ -24,7 +42,6 @@ export interface Item {
   name: string;
   category: ItemCategory;
   rarity: Rarity;
-  emoji: string;
 }
 
 export interface User {

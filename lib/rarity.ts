@@ -7,12 +7,12 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   SSR: "シークレット",
 };
 
-/** レアリティ演出用のアクセントカラー(バッジ・グロー) */
-export const RARITY_COLOR: Record<Rarity, string> = {
-  N: "#898781",
-  R: "#2a78d6",
-  SR: "#9085e9",
-  SSR: "#eda100",
+/** 表示用の短い表記(SSRは「SECRET」として演出する) */
+export const RARITY_SHORT: Record<Rarity, string> = {
+  N: "N",
+  R: "R",
+  SR: "SR",
+  SSR: "SECRET",
 };
 
 export const RARITY_RATE: Record<Rarity, string> = {

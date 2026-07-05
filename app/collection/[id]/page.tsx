@@ -1,14 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Artwork from "@/components/art/Artwork";
+import RarityChip from "@/components/RarityChip";
 import Tracker from "@/components/Tracker";
-import { RARITY_COLOR } from "@/lib/rarity";
 import { DEMO_USER_ID, illustrators, items } from "@/lib/seed";
 import { getOwnedItemIds } from "@/lib/store";
-import type { Item, Rarity } from "@/lib/types";
+import type { Illustrator, Item, Rarity } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 const rarityOrder: Record<Rarity, number> = { N: 0, R: 1, SR: 2, SSR: 3 };
+
+function chunk<T>(arr: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
 
 export default async function CollectionPage({
   params,
@@ -25,113 +32,139 @@ export default async function CollectionPage({
   const owned = new Set(getOwnedItemIds(DEMO_USER_ID, id));
   const rate = Math.round((owned.size / lineup.length) * 100);
   const complete = owned.size === lineup.length;
+  const { palette } = illustrator;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div
+      style={{
+        background: `light-dark(${palette.washLight}, ${palette.washDark})`,
+      }}
+    >
       <Tracker type="view_collection" illustratorId={id} />
-      <nav className="mb-6 text-sm text-ink-muted">
-        <Link href="/" className="hover:text-foreground">
-          イラストレーター一覧
-        </Link>
-        <span className="mx-2">/</span>
-        <Link href={`/gacha/${id}`} className="hover:text-foreground">
-          {illustrator.name}
-        </Link>
-        <span className="mx-2">/</span>
-        <span>コレクション</span>
-      </nav>
+      <div className="mx-auto max-w-4xl px-5 pb-24 pt-8">
+        <nav className="text-xs tracking-wider text-ink-muted">
+          <Link href="/" className="hover:text-foreground">
+            作家一覧
+          </Link>
+          <span className="mx-2">/</span>
+          <Link href={`/gacha/${id}`} className="hover:text-foreground">
+            {illustrator.name}
+          </Link>
+          <span className="mx-2">/</span>
+          <span>コレクション棚</span>
+        </nav>
 
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold">
-          {illustrator.avatarEmoji} {illustrator.name} コレクション
-        </h1>
-        <div className="mt-4 rounded-xl border border-hairline bg-surface p-4">
-          <div className="flex items-baseline justify-between">
-            <span className="text-sm text-ink-secondary">コンプリート率</span>
-            <span className="text-2xl font-bold">
-              {owned.size}
-              <span className="text-sm font-normal text-ink-muted">
-                {" "}/ {lineup.length}種({rate}%)
+        <header className="mt-10 text-center">
+          <p className="text-[10px] tracking-[0.35em] text-ink-muted">COLLECTION</p>
+          <h1 className="mt-3 font-serif text-2xl tracking-[0.2em]">
+            {illustrator.name} の棚
+          </h1>
+          <p className="mt-5 font-serif text-sm tracking-[0.15em] text-ink-secondary">
+            {complete ? (
+              <span style={{ color: palette.deep }}>
+                すべての作品が、この棚に揃いました。
               </span>
-            </span>
-          </div>
-          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-hairline">
+            ) : (
+              <>
+                {lineup.length}点のうち {owned.size}点を額装済み({rate}%)
+              </>
+            )}
+          </p>
+          <div className="mx-auto mt-4 h-px w-48 overflow-hidden bg-hairline">
             <div
-              className="h-full rounded-full transition-all"
-              style={{ width: `${rate}%`, backgroundColor: illustrator.themeColor }}
+              className="h-full"
+              style={{ width: `${rate}%`, backgroundColor: palette.deep }}
             />
           </div>
-          {complete && (
-            <p className="mt-3 text-sm font-bold" style={{ color: illustrator.themeColor }}>
-              🎉 コンプリートおめでとうございます!
-            </p>
-          )}
+        </header>
+
+        {/* 作品棚: 段ごとに額装を並べる */}
+        <div className="mt-14 space-y-16">
+          {chunk(lineup, 4).map((row, ri) => (
+            <div key={ri}>
+              <div className="grid grid-cols-2 items-end gap-4 px-2 sm:grid-cols-4 sm:gap-7">
+                {row.map((item) => (
+                  <FramedItem
+                    key={item.id}
+                    item={item}
+                    illustrator={illustrator}
+                    owned={owned.has(item.id)}
+                  />
+                ))}
+              </div>
+              {/* 棚板 */}
+              <div className="shelf-board mt-3 h-2" />
+            </div>
+          ))}
         </div>
-      </header>
 
-      <div className="grid grid-cols-3 gap-4 sm:grid-cols-4">
-        {lineup.map((item) => (
-          <CollectionCard key={item.id} item={item} owned={owned.has(item.id)} />
-        ))}
+        <p className="mt-16 text-center">
+          <Link
+            href={`/gacha/${id}`}
+            className="inline-block px-8 py-3 font-serif text-sm tracking-[0.25em] text-white hover:opacity-85"
+            style={{ backgroundColor: palette.deep }}
+          >
+            続きを集めにいく →
+          </Link>
+        </p>
       </div>
-
-      <p className="mt-8 text-center">
-        <Link
-          href={`/gacha/${id}`}
-          className="inline-block rounded-full px-6 py-2.5 font-semibold text-white"
-          style={{ backgroundColor: illustrator.themeColor }}
-        >
-          ガチャを回して集める →
-        </Link>
-      </p>
     </div>
   );
 }
 
-function CollectionCard({ item, owned }: { item: Item; owned: boolean }) {
-  if (!owned) {
-    // 未入手は黒塗りシルエット表示
-    return (
-      <div
-        className="rounded-xl border border-neutral-700 bg-neutral-950 p-3 text-center"
-        aria-label="未入手"
-      >
-        <div
-          className="text-4xl"
-          style={{ filter: "brightness(0) invert(0.25)" }}
-          aria-hidden
-        >
-          {item.emoji}
-        </div>
-        <div className="mt-2 text-xs font-semibold text-neutral-500">???</div>
-        <div className="mt-1 text-[11px] text-neutral-600">{item.category}</div>
-        <div className="mt-2">
-          <span
-            className="inline-flex rounded-full px-2 py-0.5 text-xs font-bold text-white"
-            style={{ backgroundColor: RARITY_COLOR[item.rarity] }}
-          >
-            {item.rarity}
-          </span>
-        </div>
-      </div>
-    );
-  }
+/** 額装された1点。未入手は黒く塗りつぶしたシルエットで飾られる。 */
+function FramedItem({
+  item,
+  illustrator,
+  owned,
+}: {
+  item: Item;
+  illustrator: Illustrator;
+  owned: boolean;
+}) {
+  const secret = item.rarity === "SSR";
   return (
-    <div
-      className="rounded-xl border-2 bg-surface p-3 text-center"
-      style={{ borderColor: RARITY_COLOR[item.rarity] }}
-    >
-      <div className="text-4xl">{item.emoji}</div>
-      <div className="mt-2 text-xs font-semibold leading-tight">{item.name}</div>
-      <div className="mt-1 text-[11px] text-ink-muted">{item.category}</div>
-      <div className="mt-2">
-        <span
-          className="inline-flex rounded-full px-2 py-0.5 text-xs font-bold text-white"
-          style={{ backgroundColor: RARITY_COLOR[item.rarity] }}
-        >
-          {item.rarity}
-        </span>
+    <figure className="text-center">
+      {/* 額縁 */}
+      <div className={`p-[7px] ${owned ? "frame-wood" : "frame-wood--unowned"}`}>
+        {/* マット(中台紙) */}
+        <div className={`p-[7px] ${owned ? "frame-mat" : "frame-mat--unowned"}`}>
+          {owned ? (
+            <Artwork
+              seed={item.id}
+              palette={illustrator.palette}
+              motif={illustrator.motif}
+              className="aspect-square w-full"
+            />
+          ) : (
+            // 未入手: 黒塗りのシルエット
+            <div className="relative">
+              <Artwork
+                seed={item.id}
+                palette={illustrator.palette}
+                motif={illustrator.motif}
+                className="aspect-square w-full"
+              />
+              <div
+                className="absolute inset-0"
+                style={{ backgroundColor: "rgba(8,7,5,0.94)" }}
+              />
+              <span className="absolute inset-0 flex items-center justify-center font-serif text-[11px] tracking-[0.3em] text-neutral-500">
+                未入手
+              </span>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+      <figcaption className="mt-3">
+        <span className="block truncate font-serif text-xs tracking-wider">
+          {owned ? item.name : secret ? "??????" : "???"}
+        </span>
+        <span className="mt-1 block text-[10px] text-ink-muted">{item.category}</span>
+        <span className="mt-1 inline-block">
+          <RarityChip rarity={item.rarity} />
+        </span>
+      </figcaption>
+    </figure>
   );
 }

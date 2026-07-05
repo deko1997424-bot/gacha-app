@@ -9,32 +9,80 @@ export const illustrators: Illustrator[] = [
     name: "夢乃さくら",
     nameEn: "Yumeno Sakura",
     bio: "ゆめかわいい世界観と桜モチーフが人気のイラストレーター。パステルカラーの女の子を描きます。",
-    themeColor: "#e87ba4",
-    avatarEmoji: "🌸",
+    motif: "petal",
+    palette: {
+      primary: "#c9577e",
+      deep: "#8e3a58",
+      soft: "#f2c6d4",
+      washLight: "#fdf6f8",
+      washDark: "#211318",
+    },
+    sns: [
+      { label: "X (Twitter)", url: "#" },
+      { label: "pixiv", url: "#" },
+      { label: "Instagram", url: "#" },
+    ],
+    works: ["春のワンピース", "夜桜の帰り道", "ティーパーティー"],
   },
   {
     id: "kurogane",
     name: "黒鉄ヴォル",
     nameEn: "Kurogane Vol",
     bio: "ダークファンタジーとメカを融合させた重厚な作風。海外ファンも多い実力派。",
-    themeColor: "#4a3aa7",
-    avatarEmoji: "⚔️",
+    motif: "shard",
+    palette: {
+      primary: "#5a4fae",
+      deep: "#2c2653",
+      soft: "#b9b3e0",
+      washLight: "#f4f3f8",
+      washDark: "#15131e",
+    },
+    sns: [
+      { label: "X (Twitter)", url: "#" },
+      { label: "pixiv", url: "#" },
+      { label: "ArtStation", url: "#" },
+    ],
+    works: ["漆黒の玉座", "機竜、目覚める", "残響都市"],
   },
   {
     id: "mochico",
     name: "もちこ",
     nameEn: "Mochico",
     bio: "ゆるくてもちもちした動物キャラ「もちアニマルズ」の生みの親。グッズ化多数。",
-    themeColor: "#eda100",
-    avatarEmoji: "🐹",
+    motif: "blob",
+    palette: {
+      primary: "#c9862b",
+      deep: "#8a5a1a",
+      soft: "#f0d9a8",
+      washLight: "#fbf7ee",
+      washDark: "#1f1a11",
+    },
+    sns: [
+      { label: "X (Twitter)", url: "#" },
+      { label: "Instagram", url: "#" },
+      { label: "LINEスタンプ", url: "#" },
+    ],
+    works: ["おひるねの丘", "はちみつ泥棒", "みんなでピクニック"],
   },
   {
     id: "aoi",
     name: "蒼井レン",
     nameEn: "Aoi Ren",
     bio: "透明感のある水彩タッチで描く風景と少年画。画集は即完売の人気作家。",
-    themeColor: "#2a78d6",
-    avatarEmoji: "🌊",
+    motif: "wave",
+    palette: {
+      primary: "#3a7ca5",
+      deep: "#24506b",
+      soft: "#bcd9e8",
+      washLight: "#f3f8fb",
+      washDark: "#111a21",
+    },
+    sns: [
+      { label: "X (Twitter)", url: "#" },
+      { label: "pixiv", url: "#" },
+      { label: "個人サイト", url: "#" },
+    ],
+    works: ["海辺の通学路", "雨上がりの音", "八月の水平線"],
   },
 ];
 
@@ -77,13 +125,6 @@ const itemNames: Record<string, string[]> = {
   ],
 };
 
-const itemEmojis: Record<string, string[]> = {
-  yumeno: ["🌸", "😉", "🌺", "☀️", "🫖", "🎀", "🐰", "🌙", "👗", "👘", "💮", "👼"],
-  kurogane: ["🛡️", "⚙️", "🏙️", "🗡️", "🌫️", "🖤", "🐉", "🌕", "⚔️", "💥", "🔥", "👑"],
-  mochico: ["🐰", "🐱", "🐻", "🐶", "🐤", "💤", "😸", "🎪", "🍯", "😴", "🧺", "✨"],
-  aoi: ["🌊", "🏫", "🌦️", "☁️", "💧", "🚲", "🌅", "👦", "🐚", "🎒", "⛱️", "🩵"],
-};
-
 export const items: Item[] = illustrators.flatMap((ill) =>
   itemPlan.map((plan, i) => ({
     id: `${ill.id}-${String(i + 1).padStart(2, "0")}`,
@@ -91,7 +132,6 @@ export const items: Item[] = illustrators.flatMap((ill) =>
     name: itemNames[ill.id][i],
     category: plan.category,
     rarity: plan.rarity,
-    emoji: itemEmojis[ill.id][i],
   })),
 );
 
