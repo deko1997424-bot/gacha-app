@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Artwork from "@/components/art/Artwork";
 import GachaClient from "@/components/GachaClient";
 import Tracker from "@/components/Tracker";
+import { getCurrentUser } from "@/lib/auth";
 import {
   GACHA_PRICE_MULTI10,
   GACHA_PRICE_SINGLE,
@@ -22,6 +23,7 @@ export default async function GachaPage({
   const illustrator = illustrators.find((i) => i.id === id);
   if (!illustrator) notFound();
 
+  const user = await getCurrentUser();
   const lineup = items
     .filter((it) => it.illustratorId === id)
     .sort((a, b) => rarityOrder[b.rarity] - rarityOrder[a.rarity]);
@@ -128,6 +130,7 @@ export default async function GachaPage({
             lineup={lineup}
             priceSingle={GACHA_PRICE_SINGLE}
             priceMulti10={GACHA_PRICE_MULTI10}
+            loggedIn={!!user}
           />
         </section>
 

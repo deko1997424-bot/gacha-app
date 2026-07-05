@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import GoodsMockup from "@/components/art/GoodsMockup";
 import RarityChip from "@/components/RarityChip";
 import { RARITY_RATE } from "@/lib/rarity";
@@ -18,25 +19,45 @@ const PHASE_TEXT: Record<Phase, string> = {
   reveal: "本日の出会いはこちらでした",
 };
 
+const SKIP_STORAGE_KEY = "gacha-skip-ritual";
+
 export default function GachaClient({
   illustrator,
   lineup,
   priceSingle,
   priceMulti10,
+  loggedIn,
 }: {
   illustrator: Illustrator;
   lineup: Item[];
   priceSingle: number;
   priceMulti10: number;
+  loggedIn: boolean;
 }) {
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [results, setResults] = useState<Item[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [skipRitual, setSkipRitual] = useState(false);
   const busy = useRef(false);
   const { palette, motif } = illustrator;
 
+  // スキップ設定はブラウザに記憶する
+  useEffect(() => {
+    setSkipRitual(localStorage.getItem(SKIP_STORAGE_KEY) === "1");
+  }, []);
+
+  function toggleSkip(checked: boolean) {
+    setSkipRitual(checked);
+    localStorage.setItem(SKIP_STORAGE_KEY, checked ? "1" : "0");
+  }
+
   async function pull(kind: GachaKind) {
     if (busy.current) return;
+    if (!loggedIn) {
+      router.push(`/login?next=/gacha/${illustrator.id}`);
+      return;
+    }
     busy.current = true;
     setError(null);
     setResults([]);
@@ -46,11 +67,18 @@ export default function GachaClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ illustratorId: illustrator.id, kind }),
       });
-      setPhase("untie");
-      await sleep(1100);
-      setPhase("open");
-      await sleep(1000);
-      const data = await (await res).json();
+      if (!skipRitual) {
+        setPhase("untie");
+        await sleep(1100);
+        setPhase("open");
+        await sleep(1000);
+      }
+      const response = await res;
+      if (response.status === 401) {
+        router.push(`/login?next=/gacha/${illustrator.id}`);
+        return;
+      }
+      const data = await response.json();
       if (data.error) throw new Error(data.error);
       setResults(data.results as Item[]);
       setPhase("reveal");
@@ -146,7 +174,7 @@ export default function GachaClient({
                 <figure
                   key={`${item.id}-${i}`}
                   className="animate-item-rise text-center"
-                  style={{ animationDelay: `${i * 0.18}s` }}
+                  style={{ animationDelay: `${i * (skipRitual ? 0.04 : 0.18)}s` }}
                 >
                   <div
                     className={
@@ -211,6 +239,27 @@ export default function GachaClient({
           10連はSR以上1点確定 ・ 提供割合 N {RARITY_RATE.N} / R {RARITY_RATE.R} / SR{" "}
           {RARITY_RATE.SR} / SECRET {RARITY_RATE.SSR}
         </p>
+        <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={skipRitual}
+            onChange={(e) => toggleSkip(e.target.checked)}
+            className="h-3.5 w-3.5 accent-current"
+          />
+          開封演出をスキップする
+        </label>
+        {!loggedIn && (
+          <p className="mt-4 border-t border-hairline pt-4 text-center text-xs leading-5 text-ink-muted">
+            ガチャを回すには
+            <Link
+              href={`/login?next=/gacha/${illustrator.id}`}
+              className="mx-1 underline underline-offset-4 hover:text-foreground"
+            >
+              ログイン
+            </Link>
+            が必要です(お届け先の登録のため)
+          </p>
+        )}
         {error && <p className="mt-3 text-center text-sm text-red-600">{error}</p>}
       </div>
 

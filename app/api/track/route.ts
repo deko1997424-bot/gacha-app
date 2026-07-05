@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DEMO_USER_ID } from "@/lib/seed";
+import { getCurrentUser } from "@/lib/auth";
 import { trackEvent } from "@/lib/store";
 import type { ClickEventType } from "@/lib/types";
 
@@ -19,6 +19,7 @@ export async function POST(req: Request) {
   if (!body.type || !VALID_TYPES.includes(body.type)) {
     return NextResponse.json({ error: "invalid type" }, { status: 400 });
   }
-  trackEvent(DEMO_USER_ID, body.type, body.illustratorId ?? null);
+  const user = await getCurrentUser();
+  trackEvent(user?.id ?? "guest", body.type, body.illustratorId ?? null);
   return NextResponse.json({ ok: true });
 }

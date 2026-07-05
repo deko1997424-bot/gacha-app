@@ -14,8 +14,8 @@ export const illustrators: Illustrator[] = [
       primary: "#c9577e",
       deep: "#8e3a58",
       soft: "#f2c6d4",
-      washLight: "#fdf6f8",
-      washDark: "#211318",
+      washLight: "#faf8f7",
+      washDark: "#171313",
     },
     sns: [
       { label: "X (Twitter)", url: "#" },
@@ -34,8 +34,8 @@ export const illustrators: Illustrator[] = [
       primary: "#5a4fae",
       deep: "#2c2653",
       soft: "#b9b3e0",
-      washLight: "#f4f3f8",
-      washDark: "#15131e",
+      washLight: "#f6f6f8",
+      washDark: "#141316",
     },
     sns: [
       { label: "X (Twitter)", url: "#" },
@@ -54,8 +54,8 @@ export const illustrators: Illustrator[] = [
       primary: "#c9862b",
       deep: "#8a5a1a",
       soft: "#f0d9a8",
-      washLight: "#fbf7ee",
-      washDark: "#1f1a11",
+      washLight: "#faf8f3",
+      washDark: "#171512",
     },
     sns: [
       { label: "X (Twitter)", url: "#" },
@@ -74,8 +74,8 @@ export const illustrators: Illustrator[] = [
       primary: "#3a7ca5",
       deep: "#24506b",
       soft: "#bcd9e8",
-      washLight: "#f3f8fb",
-      washDark: "#111a21",
+      washLight: "#f5f7f8",
+      washDark: "#131517",
     },
     sns: [
       { label: "X (Twitter)", url: "#" },

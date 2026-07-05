@@ -1,3 +1,4 @@
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import {
   DEMO_USER_ID,
   GACHA_PRICE_MULTI10,
@@ -14,12 +15,24 @@ import type {
   Order,
   Rarity,
   Shipment,
+  User,
 } from "./types";
+
+interface Account {
+  userId: string;
+  email: string;
+  passwordHash: string;
+  salt: string;
+}
 
 interface Store {
   orders: Order[];
   shipments: Shipment[];
   events: ClickEvent[];
+  users: User[];
+  accounts: Account[];
+  /** セッショントークン → ユーザーID */
+  sessions: Record<string, string>;
   seq: number;
 }
 
@@ -187,16 +200,114 @@ function seedHistory(store: Store): void {
   }
 }
 
+function hashPassword(password: string, salt: string): string {
+  return scryptSync(password, salt, 32).toString("hex");
+}
+
+/** シードユーザーにアカウントを付与する。デモアカウントのみ既知のパスワード。 */
+function seedAccounts(store: Store): void {
+  for (const user of users) {
+    const salt = randomBytes(8).toString("hex");
+    const password =
+      user.id === DEMO_USER_ID ? "demo1234" : randomBytes(12).toString("hex");
+    store.accounts.push({
+      userId: user.id,
+      email:
+        user.id === DEMO_USER_ID ? "demo@example.com" : `${user.id}@example.com`,
+      passwordHash: hashPassword(password, salt),
+      salt,
+    });
+  }
+}
+
 function getStore(): Store {
   if (!g.__gachaStore) {
-    const store: Store = { orders: [], shipments: [], events: [], seq: 0 };
+    const store: Store = {
+      orders: [],
+      shipments: [],
+      events: [],
+      users: users.map((u) => ({ ...u })),
+      accounts: [],
+      sessions: {},
+      seq: 0,
+    };
+    seedAccounts(store);
     seedHistory(store);
     g.__gachaStore = store;
   }
   return g.__gachaStore;
 }
 
-// ---- 公開API ----
+// ---- 公開API: 認証 ----
+
+export function getUser(userId: string): User | null {
+  return getStore().users.find((u) => u.id === userId) ?? null;
+}
+
+export function findAccountByEmail(email: string): Account | null {
+  return (
+    getStore().accounts.find(
+      (a) => a.email.toLowerCase() === email.toLowerCase(),
+    ) ?? null
+  );
+}
+
+export function registerUser(input: {
+  name: string;
+  email: string;
+  password: string;
+  postalCode: string;
+  address: string;
+  phone: string;
+}): { user: User } | { error: string } {
+  const store = getStore();
+  if (findAccountByEmail(input.email)) {
+    return { error: "このメールアドレスは既に登録されています" };
+  }
+  const user: User = {
+    id: nextId(store, "usr"),
+    name: input.name,
+    postalCode: input.postalCode,
+    address: input.address,
+    phone: input.phone,
+  };
+  store.users.push(user);
+  const salt = randomBytes(8).toString("hex");
+  store.accounts.push({
+    userId: user.id,
+    email: input.email,
+    passwordHash: hashPassword(input.password, salt),
+    salt,
+  });
+  return { user };
+}
+
+export function verifyLogin(email: string, password: string): User | null {
+  const account = findAccountByEmail(email);
+  if (!account) return null;
+  const hash = Buffer.from(hashPassword(password, account.salt), "hex");
+  const expected = Buffer.from(account.passwordHash, "hex");
+  if (hash.length !== expected.length || !timingSafeEqual(hash, expected)) {
+    return null;
+  }
+  return getUser(account.userId);
+}
+
+export function createSession(userId: string): string {
+  const token = randomBytes(24).toString("hex");
+  getStore().sessions[token] = userId;
+  return token;
+}
+
+export function getSessionUserId(token: string): string | null {
+  return getStore().sessions[token] ?? null;
+}
+
+export function destroySession(token: string): void {
+  delete getStore().sessions[token];
+}
+
+// ---- 公開API: ガチャ・発送・分析 ----
 
 export function pullGacha(
   userId: string,

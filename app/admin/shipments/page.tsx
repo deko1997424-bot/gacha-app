@@ -1,8 +1,8 @@
 import Artwork from "@/components/art/Artwork";
 import RarityChip from "@/components/RarityChip";
 import ShipButton from "@/components/ShipButton";
-import { illustrators, items, users } from "@/lib/seed";
-import { getShipments } from "@/lib/store";
+import { illustrators, items } from "@/lib/seed";
+import { getShipments, getUser } from "@/lib/store";
 import type { Shipment } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +63,7 @@ function ShipmentCard({
   shipment: Shipment;
   actionable?: boolean;
 }) {
-  const user = users.find((u) => u.id === shipment.userId);
+  const user = getUser(shipment.userId);
   const ill = illustrators.find((i) => i.id === shipment.illustratorId);
 
   return (

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LogoutButton } from "@/components/AuthForms";
+import { getCurrentUser } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,11 +10,12 @@ export const metadata: Metadata = {
     "好きなイラストレーターを選んでガチャを回すと、シールやアクリルキーホルダーなどのオリジナルグッズが当たる。",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getCurrentUser();
   return (
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
@@ -31,6 +34,21 @@ export default function RootLayout({
               <Link href="/mypage" className="hover:text-foreground">
                 マイページ
               </Link>
+              {user ? (
+                <span className="flex items-center gap-3">
+                  <span className="hidden text-xs text-ink-muted sm:inline">
+                    {user.name} さん
+                  </span>
+                  <LogoutButton />
+                </span>
+              ) : (
+                <Link
+                  href="/login"
+                  className="border border-hairline px-3 py-1 text-xs tracking-widest hover:border-foreground"
+                >
+                  ログイン
+                </Link>
+              )}
               <Link
                 href="/admin"
                 className="border-b border-transparent text-xs tracking-widest text-ink-muted hover:border-hairline hover:text-foreground"

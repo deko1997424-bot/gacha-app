@@ -1,0 +1,33 @@
+import { redirect } from "next/navigation";
+import { LoginForm } from "@/components/AuthForms";
+import { getCurrentUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+function safeNext(next: string | undefined): string {
+  return next && next.startsWith("/") ? next : "/";
+}
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+  const dest = safeNext(next);
+  if (await getCurrentUser()) redirect(dest);
+
+  return (
+    <div className="mx-auto max-w-sm px-5 py-16">
+      <p className="text-center text-[10px] tracking-[0.35em] text-ink-muted">
+        SIGN IN
+      </p>
+      <h1 className="mt-2 text-center font-serif text-2xl tracking-[0.2em]">
+        ログイン
+      </h1>
+      <div className="mt-10">
+        <LoginForm next={dest} />
+      </div>
+    </div>
+  );
+}

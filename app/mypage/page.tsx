@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import Artwork from "@/components/art/Artwork";
 import RarityChip from "@/components/RarityChip";
-import { DEMO_USER_ID, illustrators, items, users } from "@/lib/seed";
+import { getCurrentUser } from "@/lib/auth";
+import { illustrators, items } from "@/lib/seed";
 import { getShipments } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +15,10 @@ const dateFmt = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-export default function MyPage() {
-  const me = users.find((u) => u.id === DEMO_USER_ID)!;
-  const myShipments = getShipments().filter((s) => s.userId === DEMO_USER_ID);
+export default async function MyPage() {
+  const me = await getCurrentUser();
+  if (!me) redirect("/login?next=/mypage");
+  const myShipments = getShipments().filter((s) => s.userId === me.id);
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12">

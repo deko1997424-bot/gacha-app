@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import Artwork from "@/components/art/Artwork";
 import RarityChip from "@/components/RarityChip";
 import Tracker from "@/components/Tracker";
-import { DEMO_USER_ID, illustrators, items } from "@/lib/seed";
+import { getCurrentUser } from "@/lib/auth";
+import { illustrators, items } from "@/lib/seed";
 import { getOwnedItemIds } from "@/lib/store";
 import type { Illustrator, Item, Rarity } from "@/lib/types";
 
@@ -26,10 +27,11 @@ export default async function CollectionPage({
   const illustrator = illustrators.find((i) => i.id === id);
   if (!illustrator) notFound();
 
+  const user = await getCurrentUser();
   const lineup = items
     .filter((it) => it.illustratorId === id)
     .sort((a, b) => rarityOrder[b.rarity] - rarityOrder[a.rarity]);
-  const owned = new Set(getOwnedItemIds(DEMO_USER_ID, id));
+  const owned = new Set(user ? getOwnedItemIds(user.id, id) : []);
   const rate = Math.round((owned.size / lineup.length) * 100);
   const complete = owned.size === lineup.length;
   const { palette } = illustrator;
@@ -59,6 +61,17 @@ export default async function CollectionPage({
           <h1 className="mt-3 font-serif text-2xl tracking-[0.2em]">
             {illustrator.name} の棚
           </h1>
+          {!user && (
+            <p className="mx-auto mt-5 max-w-md border border-hairline bg-surface p-3 text-xs leading-5 text-ink-secondary">
+              <Link
+                href={`/login?next=/collection/${id}`}
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                ログイン
+              </Link>
+              すると、あなたの入手状況がこの棚に表示されます。
+            </p>
+          )}
           <p className="mt-5 font-serif text-sm tracking-[0.15em] text-ink-secondary">
             {complete ? (
               <span style={{ color: palette.deep }}>
