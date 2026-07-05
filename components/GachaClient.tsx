@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import GoodsMockup from "@/components/art/GoodsMockup";
 import RarityChip from "@/components/RarityChip";
 import { RARITY_RATE } from "@/lib/rarity";
@@ -19,7 +19,21 @@ const PHASE_TEXT: Record<Phase, string> = {
   reveal: "本日の出会いはこちらでした",
 };
 
+// 開封演出スキップ設定: localStorageを外部ストアとして購読する
 const SKIP_STORAGE_KEY = "gacha-skip-ritual";
+const skipListeners = new Set<() => void>();
+const skipStore = {
+  subscribe(listener: () => void) {
+    skipListeners.add(listener);
+    return () => skipListeners.delete(listener);
+  },
+  get: () => localStorage.getItem(SKIP_STORAGE_KEY) === "1",
+  getServer: () => false,
+  set(value: boolean) {
+    localStorage.setItem(SKIP_STORAGE_KEY, value ? "1" : "0");
+    skipListeners.forEach((l) => l());
+  },
+};
 
 export default function GachaClient({
   illustrator,
@@ -38,19 +52,15 @@ export default function GachaClient({
   const [phase, setPhase] = useState<Phase>("idle");
   const [results, setResults] = useState<Item[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [skipRitual, setSkipRitual] = useState(false);
+  const skipRitual = useSyncExternalStore(
+    skipStore.subscribe,
+    skipStore.get,
+    skipStore.getServer,
+  );
   const busy = useRef(false);
   const { palette, motif } = illustrator;
 
-  // スキップ設定はブラウザに記憶する
-  useEffect(() => {
-    setSkipRitual(localStorage.getItem(SKIP_STORAGE_KEY) === "1");
-  }, []);
-
-  function toggleSkip(checked: boolean) {
-    setSkipRitual(checked);
-    localStorage.setItem(SKIP_STORAGE_KEY, checked ? "1" : "0");
-  }
+  const toggleSkip = (checked: boolean) => skipStore.set(checked);
 
   async function pull(kind: GachaKind) {
     if (busy.current) return;
